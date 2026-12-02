@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operação Eclipse — Jogo Multiplayer</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{--bg:#090e20;--panel:#141d38;--panel2:#1b284a;--line:#2c3b63;--cyan:#5de4ff;--gold:#ffd166;--pink:#ff6b9a;--green:#72e6a6;--text:#f4f7ff;--muted:#aab6d3}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#1b2d59 0,transparent 36%),radial-gradient(circle at 90% 20%,#34204d 0,transparent 30%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+button,input{font:inherit}button{border:0;border-radius:13px;padding:12px 17px;background:linear-gradient(135deg,#4ddcf5,#7296ff);color:#071326;font-weight:800;cursor:pointer;transition:.15s}button:hover{filter:brightness(1.1);transform:translateY(-1px)}button:disabled{opacity:.4;cursor:not-allowed;transform:none}.secondary{background:#26365e;color:var(--text);border:1px solid #435681}.gold{background:linear-gradient(135deg,#ffd166,#ff9f5a)}.danger{background:#6b2947;color:#fff}
+.wrap{max-width:1050px;margin:auto;padding:22px 16px 50px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:15px;background:linear-gradient(145deg,#5de4ff,#a17bff);display:grid;place-items:center;font-size:25px;box-shadow:0 0 30px #5de4ff44}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:2px;font-weight:900}.brand h1{font-size:20px;margin:1px 0}.status{font-size:12px;color:var(--muted);background:#111a32;border:1px solid var(--line);padding:8px 11px;border-radius:30px}
+.panel{background:linear-gradient(150deg,#172344ed,#10182ded);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 16px 50px #0004;margin-bottom:16px}.hero{padding:30px;background:linear-gradient(115deg,#17284c,#211d45);position:relative;overflow:hidden}.hero:after{content:"◉";position:absolute;right:25px;top:12px;font-size:130px;color:#5de4ff12}.hero h2{font-size:clamp(26px,5vw,42px);line-height:1.05;margin:8px 0 12px;max-width:650px}.hero p{color:var(--muted);max-width:640px;line-height:1.55}.tag{display:inline-block;padding:6px 10px;border:1px solid #4d668f;border-radius:30px;color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:1px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.field{display:flex;flex-direction:column;gap:7px;margin:12px 0}.field label{font-size:12px;color:var(--muted);font-weight:700}.field input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:#0b142b;color:white;outline:none}.field input:focus{border-color:var(--cyan)}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.hint{color:var(--muted);font-size:12px;line-height:1.5}.hidden{display:none!important}.roomline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.code{font-size:25px;letter-spacing:5px;color:var(--gold);font-weight:950}.players{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.player{padding:8px 11px;border-radius:10px;background:#243456;border:1px solid #3b5079;font-size:13px}.player.me{border-color:var(--cyan);color:var(--cyan)}.mission{border-left:4px solid var(--gold);padding:13px 15px;background:#282744;border-radius:0 12px 12px 0;line-height:1.55}.clues{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}.clue{padding:14px;background:#101a34;border:1px solid #34466f;border-radius:13px;font-size:13px;line-height:1.45}.clue b{display:block;color:var(--cyan);font-size:11px;letter-spacing:1px;margin-bottom:5px}.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}.choice{background:#26365e;color:white;border:1px solid #53678f;padding:18px 10px;min-height:74px}.choice.selected{border:2px solid var(--gold);background:#55452c;color:#fff}.choice small{display:block;color:#c6d2ec;font-weight:500;margin-top:4px}.timer{font-size:26px;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums}.scoretable{width:100%;border-collapse:collapse;margin-top:10px}.scoretable td,.scoretable th{text-align:left;padding:10px;border-bottom:1px solid #2b3b60;font-size:13px}.scoretable th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px}.notice{padding:11px 13px;border-radius:12px;background:#102d37;color:#9df1ff;font-size:13px;margin-top:12px}.error{background:#3b1e32;color:#ffb3c9}.footer{text-align:center;color:#657394;font-size:11px;margin-top:25px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.clues{grid-template-columns:1fr}.choices{grid-template-columns:1fr}.panel{padding:17px}.hero{padding:22px}.top{align-items:flex-start}.status{max-width:125px;text-align:center}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header class="top"><div class="brand"><div class="logo">⌁</div><div><div class="eyebrow">CENTRAL DE INTELIGÊNCIA</div><h1>OPERAÇÃO ECLIPSE</h1></div></div><div class="status" id="connectionStatus">● Desconectado</div></header>
+ <section class="panel hero">
+  <span class="tag">JOGO DE INVESTIGAÇÃO • MULTIPLAYER</span>
+  <h2>Uma equipe. Um mistério. Uma chance de salvar a estação.</h2>
+  <p>A Estação Órion perdeu contato com a Terra. Investigue pistas, descubra quem está por trás do blecaute e some pontos com sua equipe. Cada jogador entra pelo próprio celular ou computador.</p>
+ </section>
+ <section id="lobby" class="grid">
+  <div class="panel">
+   <h3>🚀 Criar uma sala</h3>
+   <p class="hint">Você será o comandante. Crie a sala e compartilhe o código com os outros jogadores.</p>
+   <div class="field"><label>SEU CODINOME</label><input id="hostName" maxlength="16" placeholder="Ex.: Falcão"></div>
+   <button id="createBtn">Criar sala</button>
+  </div>
+  <div class="panel">
+   <h3>🛰️ Entrar em uma sala</h3>
+   <p class="hint">Digite o código que o comandante enviou.</p>
+   <div class="field"><label>SEU CODINOME</label><input id="joinName" maxlength="16" placeholder="Ex.: Nebulosa"></div>
+   <div class="field"><label>CÓDIGO DA SALA</label><input id="roomCode" maxlength="8" placeholder="Ex.: ORION7" style="text-transform:uppercase"></div>
+   <button id="joinBtn">Entrar na missão</button>
+  </div>
+ </section>
+ <section id="room" class="panel hidden">
+  <div class="roomline"><div><div class="eyebrow">SALA DE OPERAÇÕES</div><div class="code" id="roomCodeDisplay">------</div></div><button class="secondary" id="copyBtn">Copiar código</button></div>
+  <p class="hint" id="roomInstructions">Compartilhe o código com sua equipe. A missão começa quando todos estiverem prontos.</p>
+  <div class="roomline"><h3>Equipe conectada</h3><span class="hint" id="playerCount">0 jogadores</span></div>
+  <div class="players" id="playerList"></div>
+  <div class="actions" id="hostActions"><button id="startBtn">Iniciar investigação</button></div>
+  <div id="guestWaiting" class="notice hidden">Você está na equipe. Aguarde o comandante iniciar a investigação.</div>
+ </section>
+ <section id="game" class="panel hidden">
+  <div class="roomline"><div><div class="eyebrow" id="roundLabel">INVESTIGAÇÃO 01</div><h2 id="caseTitle">O blecaute de Órion</h2></div><div style="text-align:right"><div class="hint">TEMPO RESTANTE</div><div class="timer" id="timer">30s</div></div></div>
+  <div class="mission" id="missionText"></div>
+  <div class="clues" id="clueList"></div>
+  <h3>Quem sabotou o sistema?</h3><p class="hint">Analise as pistas e escolha uma suspeita. Você tem apenas uma resposta por rodada.</p>
+  <div class="choices" id="choiceList"></div>
+  <div class="notice" id="answerStatus">Aguardando sua decisão...</div>
+  <div class="roomline" style="margin-top:20px"><h3>Placar ao vivo</h3><span class="hint" id="answeredCount">0 respostas</span></div>
+  <div id="scoreArea"></div>
+  <div class="actions" id="nextActions"></div>
+ </section>
+ <section id="end" class="panel hidden">
+  <div class="eyebrow">RELATÓRIO FINAL</div><h2>Missão concluída.</h2><p id="winnerText"></p><div id="finalScores"></div><div class="actions"><button id="restartBtn">Jogar novamente</button><button class="secondary" id="backBtn">Voltar ao início</button></div>
+ </section>
+ <div id="globalMessage" class="notice hidden"></div>
+ <div class="footer">OPERAÇÃO ECLIPSE • Um jogo experimental de robótica e trabalho em equipe</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const cases=[
+ {title:"O blecaute de Órion",mission:"Às 21h14, a Estação Órion ficou sem energia por 90 segundos. O sistema reserva foi desligado manualmente. Descubra quem teve oportunidade e motivo.",clues:["O painel reserva só pode ser acessado com um cartão de técnico.","Às 21h10, a câmera do corredor registrou alguém indo para a sala de energia.","O registro mostra que o cartão de acesso usado pertence a uma única pessoa."],suspects:[["Lia — engenheira","Estava no laboratório."],["Dante — segurança","Disse que fazia a ronda."],["Íris — técnica","Seu cartão foi usado às 21h12."]],answer:2,explain:"O cartão de Íris foi usado às 21h12, e só um cartão de técnico acessa o painel. Ela desligou o sistema reserva."},
+ {title:"O sinal fantasma",mission:"Um sinal desconhecido enviou coordenadas falsas para a nave de resgate. Três pessoas tinham acesso ao transmissor. Quem alterou a rota?",clues:["A alteração foi feita usando o terminal de comunicação.","O terminal registra comandos com a assinatura digital de quem está conectado.","A assinatura encontrada pertence à pessoa que afirmou estar dormindo."],suspects:[["Noah — piloto","Estava na ponte."],["Maya — cientista","Estava no observatório."],["Caio — comunicador","Disse que estava dormindo."]],answer:2,explain:"A assinatura digital de Caio aparece no comando, apesar de ele dizer que estava dormindo."},
+ {title:"O laboratório vazio",mission:"Uma amostra rara desapareceu do laboratório. O alarme não disparou e a porta não foi arrombada. Quem retirou a amostra?",clues:["A porta abre com senha pessoal ou cartão mestre.","O registro não mostra uso do cartão mestre.","A senha usada foi digitada enquanto a dona da senha estava em outra sala, segundo o diário de bordo."],suspects:[["Bia — médica","Sua senha foi usada."],["Ravi — pesquisador","Tinha acesso ao laboratório."],["Sol — comandante","Possui cartão mestre."]],answer:0,explain:"A senha de Bia foi usada enquanto ela estava em outro local. Alguém descobriu ou utilizou a senha dela."},
+ {title:"O robô fora de controle",mission:"O robô de manutenção mudou sua programação e bloqueou o hangar. A alteração aconteceu pouco antes do bloqueio. Quem enviou o novo comando?",clues:["O robô aceita comandos apenas pelo tablet de manutenção.","O tablet ficou conectado à rede durante toda a noite.","O histórico mostra que o comando foi enviado com o perfil de administrador."],suspects:[["Theo — aprendiz","Usa o perfil visitante."],["Nina — chefe de robótica","É administradora do sistema."],["Leo — mecânico","Não tem acesso ao tablet."]],answer:1,explain:"O comando foi enviado com o perfil de administrador, que pertence à chefe de robótica, Nina."},
+ {title:"O último código",mission:"A porta do abrigo está trancada e o código foi trocado. A equipe tem uma última pista antes que o oxigênio de emergência acabe. Quem mudou o código?",clues:["A troca do código foi feita no console central.","O console exige duas confirmações: login e chave física.","A chave física foi retirada do armário por alguém registrado no turno da madrugada."],suspects:[["Eva — comandante","Estava no turno da manhã."],["Tom — operador","Estava no turno da madrugada."],["Luna — médica","Não tem chave física."]],answer:1,explain:"Tom estava no turno da madrugada e tinha acesso à chave física necessária para confirmar a troca."}
+];
+let peer=null,host=false,roomId="",myId="",myName="",connections={},players={},currentCase=0,roundTimer=null,timeLeft=30,selected=null,answers={},scores={},phase="lobby",roundDuration=30;
+const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function code(){let s="";for(let i=0;i<6;i++)s+=alphabet[Math.floor(Math.random()*alphabet.length)];return s}
+function status(t){$("connectionStatus").textContent="● "+t}
+function msg(t,bad=false){$("globalMessage").textContent=t;$("globalMessage").classList.remove("hidden","error");if(bad)$("globalMessage").classList.add("error")}
+function hideMsg(){$("globalMessage").classList.add("hidden")}
+function show(id){["lobby","room","game","end"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
+function sendAll(data){Object.values(connections).forEach(c=>{if(c.open)c.send(data)})}
+function snapshot(){return {players,scores,phase,currentCase,answers,timeLeft}}
+function updateLobby(){
+ $("playerCount").textContent=Object.keys(players).length+" jogador(es)";
+ $("playerList").innerHTML=Object.entries(players).map(([id,p])=>`<span class="player ${id===myId?"me":""}">${esc(p.name)}${id===myId?" • você":""}</span>`).join("");
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function makePeer(id){return new Promise((resolve,reject)=>{peer=new Peer(id,{debug:1});peer.on("open",resolve);peer.on("error",e=>reject(e));peer.on("disconnected",()=>status("Reconectando..."));peer.on("close",()=>status("Desconectado"))})}
+function bindHostConnection(conn){
+ connections[conn.peer]=conn;
+ conn.on("open",()=>{});
+ conn.on("data",d=>handleHostData(conn,d));
+ conn.on("close",()=>{delete connections[conn.peer];delete players[conn.peer];delete answers[conn.peer];updateLobby();sendAll({type:"state",state:snapshot()})});
+}
+function handleHostData(conn,d){
+ if(d.type==="join"){
+  if(Object.keys(players).length>=30){conn.send({type:"error",text:"A sala já atingiu o limite de 30 jogadores."});return}
+  players[conn.peer]={name:String(d.name||"Agente").slice(0,16)};
+  scores[conn.peer]=scores[conn.peer]||0;
+  conn.send({type:"joined",id:conn.peer,room:roomId,state:snapshot()});
+  updateLobby();sendAll({type:"state",state:snapshot()});
+ }
+ if(d.type==="answer"&&phase==="game"&&!answers[conn.peer]){
+  answers[conn.peer]=d.choice;
+  conn.send({type:"answerAck",choice:d.choice});
+  sendAll({type:"answers",count:Object.keys(answers).length,total:Object.keys(players).length});
+  if(Object.keys(answers).length===Object.keys(players).length)finishRound();
+ }
+ if(d.type==="requestState")conn.send({type:"state",state:snapshot()});
+}
+async function createRoom(){
+ myName=$("hostName").value.trim()||"Comandante";host=true;roomId=code();myId=roomId;hideMsg();
+ $("createBtn").disabled=true;
+ try{await makePeer(roomId);players[myId]={name:myName};scores[myId]=0;peer.on("connection",bindHostConnection);status("Sala criada");$("roomCodeDisplay").textContent=roomId;$("hostActions").classList.remove("hidden");$("guestWaiting").classList.add("hidden");$("startBtn").disabled=false;show("room");updateLobby()}
+ catch(e){msg("Não foi possível criar a sala. Verifique sua conexão e tente novamente.",true);$("createBtn").disabled=false;host=false}
+}
+async function joinRoom(){
+ myName=$("joinName").value.trim()||"Agente";roomId=$("roomCode").value.trim().toUpperCase();if(roomId.length<4){msg("Digite um código de sala válido.",true);return}
+ $("joinBtn").disabled=true;hideMsg();
+ try{await makePeer();status("Conectando...");let conn=peer.connect(roomId,{reliable:true});connections[roomId]=conn;
+  conn.on("open",()=>conn.send({type:"join",name:myName}));
+  conn.on("data",d=>handleGuestData(d));
+  conn.on("error",()=>msg("Falha ao conectar. Confira o código.",true));
+  conn.on("close",()=>{status("Conexão encerrada");msg("A conexão com o comandante foi encerrada.",true)});
+  setTimeout(()=>{if(!$("room").classList.contains("hidden")||!$("game").classList.contains("hidden"))return;if($("joinBtn").disabled){msg("Ainda não conectou. Confira o código e tente novamente.",true);$("joinBtn").disabled=false}},10000)
+ }catch(e){msg("Não foi possível conectar. Confira o código e sua internet.",true);$("joinBtn").disabled=false}
+}
+function handleGuestData(d){
+ if(d.type==="error"){msg(d.text,true);return}
+ if(d.type==="joined"){myId=d.id;roomId=d.room;players=d.state.players;scores=d.state.scores; $("roomCodeDisplay").textContent=roomId;status("Conectado");$("hostActions").classList.add("hidden");$("guestWaiting").classList.remove("hidden");$("joinBtn").disabled=false;show("room");updateLobby()}
+ if(d.type==="state"){players=d.state.players;scores=d.state.scores;phase=d.state.phase;currentCase=d.state.currentCase;answers=d.state.answers||{};updateLobby();if(phase==="game")renderGame();if(phase==="end")renderEnd()}
+ if(d.type==="start"){currentCase=0;phase="game";scores=d.scores;startRound(d.time)}
+ if(d.type==="round"){currentCase=d.index;scores=d.scores;phase="game";startRound(d.time)}
+ if(d.type==="answers"){$("answeredCount").textContent=d.count+" de "+d.total+" respostas"}
+ if(d.type==="answerAck"){$("answerStatus").textContent="Resposta enviada! Aguarde o resultado.";document.querySelectorAll(".choice").forEach(b=>b.disabled=true)}
+ if(d.type==="result")showResult(d);
+ if(d.type==="end"){phase="end";scores=d.scores;renderEnd(d.winner)}
+}
+function startGame(){if(!host)return;phase="game";currentCase=0;answers={};Object.keys(players).forEach(id=>scores[id]=0);startRound(roundDuration);sendAll({type:"start",scores,time:roundDuration})}
+function startRound(t=roundDuration){
+ clearInterval(roundTimer);timeLeft=t||roundDuration;selected=null;answers={};renderGame();if(host)sendAll({type:"roundStart",index:currentCase,time:timeLeft});
+ roundTimer=setInterval(()=>{timeLeft--; $("timer").textContent=timeLeft+"s";if(host&&timeLeft<=0)finishRound();},1000);
+}
+function renderGame(){
+ const c=cases[currentCase];if(!c)return;
+ show("game");$("roundLabel").textContent=`INVESTIGAÇÃO 0${currentCase+1} / 0${cases.length}`;$("caseTitle").textContent=c.title;$("missionText").textContent=c.mission;
+ $("clueList").innerHTML=c.clues.map((x,i)=>`<div class="clue"><b>PISTA 0${i+1}</b>${esc(x)}</div>`).join("");
+ $("choiceList").innerHTML=c.suspects.map((s,i)=>`<button class="choice" data-choice="${i}"><b>${String.fromCharCode(65+i)}. ${esc(s[0])}</b><small>${esc(s[1])}</small></button>`).join("");
+ document.querySelectorAll(".choice").forEach(b=>b.addEventListener("click",()=>choose(Number(b.dataset.choice))));
+ $("timer").textContent=timeLeft+"s";$("answerStatus").textContent="Aguardando sua decisão...";$("answeredCount").textContent="0 respostas";$("nextActions").innerHTML="";
+ renderScores();
+}
+function choose(n){if(selected!==null)return;selected=n;document.querySelectorAll(".choice").forEach((b,i)=>{b.disabled=true;if(i===n)b.classList.add("selected")});
+ if(host){answers[myId]=n;$("answerStatus").textContent="Resposta registrada. Aguarde o resultado.";sendAll({type:"answers",count:Object.keys(answers).length,total:Object.keys(players).length});if(Object.keys(answers).length===Object.keys(players).length)finishRound()}
+ else{connections[roomId]?.send({type:"answer",choice:n});$("answerStatus").textContent="Enviando resposta..."}
+}
+function finishRound(){
+ if(!host||phase!=="game")return;clearInterval(roundTimer);const c=cases[currentCase],correct=c.answer;
+ Object.entries(answers).forEach(([id,a])=>{if(a===correct)scores[id]=(scores[id]||0)+100+Math.max(0,timeLeft)*2});
+ const result={type:"result",correct,explain:c.explain,scores,answers,players,time:timeLeft,index:currentCase};
+ showResult(result);sendAll(result);
+}
+function showResult(d){
+ clearInterval(roundTimer);phase="result";scores=d.scores;const c=cases[currentCase];
+ document.querySelectorAll(".choice").forEach((b,i)=>{b.disabled=true;if(i===d.correct)b.style.border="2px solid #72e6a6";if(d.answers&&d.answers[myId]===i&&i!==d.correct)b.style.opacity=".5"});
+ $("answerStatus").textContent="Resposta correta: "+String.fromCharCode(65+d.correct)+". "+d.explain;
+ $("answeredCount").textContent=Object.keys(d.answers||{}).length+" respostas";renderScores();
+ if(host){$("nextActions").innerHTML=currentCase<cases.length-1?'<button id="nextBtn">Próxima investigação →</button>':'<button class="gold" id="finishBtn">Ver resultado final</button>';if($("nextBtn"))$("nextBtn").onclick=()=>{currentCase++;phase="game";startRound();sendAll({type:"round",index:currentCase,scores,time:roundDuration})};if($("finishBtn"))$("finishBtn").onclick=endGame()}
+ else $("nextActions").innerHTML='<span class="hint">Aguardando o comandante avançar...</span>';
+}
+function renderScores(){
+ const rows=Object.entries(players).sort((a,b)=>(scores[b[0]]||0)-(scores[a[0]]||0));
+ $("scoreArea").innerHTML='<table class="scoretable"><thead><tr><th>Agente</th><th>Pontos</th></tr></thead><tbody>'+rows.map(([id,p])=>`<tr><td>${esc(p.name)}${id===myId?" (você)":""}</td><td><b>${scores[id]||0}</b></td></tr>`).join("")+'</tbody></table>';
+}
+function endGame(){phase="end";clearInterval(roundTimer);const sorted=Object.entries(players).sort((a,b)=>(scores[b[0]]||0)-(scores[a[0]]||0));const winner=sorted[0];sendAll({type:"end",scores,winner:winner?winner[1].name:"Equipe"});renderEnd(winner&&winner[1].name)}
+function renderEnd(winner){show("end");const sorted=Object.entries(players).sort((a,b)=>(scores[b[0]]||0)-(scores[a[0]]||0));$("winnerText").textContent=winner?`Destaque da missão: ${winner}! A equipe conseguiu investigar os cinco casos.`:"A equipe concluiu as investigações. Confiram o placar final:";$("finalScores").innerHTML='<table class="scoretable"><thead><tr><th>Posição</th><th>Agente</th><th>Pontos</th></tr></thead><tbody>'+sorted.map(([id,p],i)=>`<tr><td>${i+1}º</td><td>${esc(p.name)}</td><td><b>${scores[id]||0}</b></td></tr>`).join("")+'</tbody></table>';$("restartBtn").classList.toggle("hidden",!host)}
+function restart(){if(!host)return;phase="game";Object.keys(scores).forEach(id=>scores[id]=0);currentCase=0;sendAll({type:"start",scores,time:roundDuration});startRound()}
+function leave(){clearInterval(roundTimer);try{peer?.destroy()}catch(e){}peer=null;host=false;players={};scores={};connections={};roomId="";myId="";phase="lobby";$("createBtn").disabled=false;$("joinBtn").disabled=false;status("Desconectado");hideMsg();show("lobby")}
+$("createBtn").onclick=createRoom;$("joinBtn").onclick=joinRoom;$("startBtn").onclick=startGame;$("copyBtn").onclick=()=>{navigator.clipboard?.writeText(roomId).then(()=>msg("Código copiado!")).catch(()=>msg("Código da sala: "+roomId))};$("restartBtn").onclick=restart;$("backBtn").onclick=leave;
+</script>
+</body>
+</html>
