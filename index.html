@@ -38,8 +38,9 @@ button:hover,button:focus{outline:2px solid white;outline-offset:3px;background:
 <div id="mobile"><div id="stick"><div id="nub"></div></div><div id="mobacts"><button id="run">CORRER</button><button id="look">OLHAR</button><button id="interact">INVESTIGAR</button><button id="rest">DESCANSAR</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 const root=document.getElementById('game'),intro=document.getElementById('intro'),err=document.getElementById('error');
-let renderer,scene,camera,player,started=false,mobile=false,yaw=0,pitch=0,keys={},joy={x:0,y:0,active:false},running=false,resting=false,hunger=100,energy=100,clues=0,minutes=480,last=0,near=null,msgTimer=0,lookTouch=null;
+let renderer,scene,camera,player,started=false,mobile=false,yaw=0,pitch=-0.08,camYaw=0,camPitch=-0.08,keys={},joy={x:0,y:0,active:false},running=false,resting=false,hunger=100,energy=100,clues=0,minutes=480,last=0,near=null,msgTimer=0,lookTouch=null,avatarMixer=null,avatarAction=null,avatarReady=false;
 const sectors=[];
 function box(w,h,d,x,y,z,color,rough=.85){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:rough}));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
 function say(t){const e=document.getElementById('msg');e.textContent=t;e.style.display='block';msgTimer=4}
@@ -76,14 +77,29 @@ function init(){
  // crates, lights, barriers
  for(let i=0;i<14;i++){let x=(i%2?1:-1)*(25+(i%4)*5),z=-20+Math.floor(i/2)*9;let c=box(2.3,2.1,2.3,x,1.05,z,0x625b49);c.rotation.y=i*.4}
  for(let x of [-95,95])for(let z of [-90,0,90]){let pole=new THREE.Mesh(new THREE.CylinderGeometry(.18,.24,8,8),new THREE.MeshStandardMaterial({color:0x3b4445}));pole.position.set(x,4,z);scene.add(pole);let lamp=new THREE.PointLight(0xffd99a,3,28);lamp.position.set(x,7.5,z);scene.add(lamp)}
- // character procedural
+ // personagem humano detalhado: modelo rigado, texturizado e com animação
  player=new THREE.Group();scene.add(player);player.position.set(0,0,18);
+ const fallback=new THREE.Group();player.add(fallback);
  const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.95,5,10),mat(0x344955));torso.position.y=1.55;torso.castShadow=true;player.add(torso);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),mat(0xc99d78));head.position.y=2.55;head.castShadow=true;player.add(head);
- const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,16,8,0,Math.PI*2,0,Math.PI*.55),mat(0x302923));hair.position.y=2.7;player.add(hair);
- const pack=new THREE.Mesh(new THREE.BoxGeometry(.65,.8,.28),mat(0x29352f));pack.position.set(0,1.65,-.5);player.add(pack);
- for(let s of [-1,1]){let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.72,4,8),mat(0x202b31));leg.position.set(s*.23,.55,0);player.add(leg);let arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.7,4,8),mat(0x344955));arm.position.set(s*.58,1.55,0);player.add(arm)}
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.92,6,12),mat(0x344955));torso.position.y=1.45;torso.castShadow=true;fallback.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.29,24,18),mat(0xc99d78));head.position.y=2.42;head.castShadow=true;fallback.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.30,24,12,0,Math.PI*2,0,Math.PI*.55),mat(0x302923));hair.position.y=2.56;fallback.add(hair);
+ for(let side of [-1,1]){let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.72,5,10),mat(0x202b31));leg.position.set(side*.2,.48,0);fallback.add(leg);let arm=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.66,5,10),mat(0x344955));arm.position.set(side*.49,1.48,0);fallback.add(arm)}
+ const avatarLoader=new GLTFLoader();
+ avatarLoader.load('https://www.innerscene.com/api/library/relaxed-walk-sam-3d-person-animated-732f1206/download',
+   gltf=>{
+     const model=gltf.scene;
+     const b=new THREE.Box3().setFromObject(model), size=b.getSize(new THREE.Vector3());
+     const scale=2.85/Math.max(size.y,0.001);model.scale.setScalar(scale);
+     const bb=new THREE.Box3().setFromObject(model);model.position.y-=bb.min.y;
+     model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(o.material.roughness??.7,.65)}}});
+     fallback.visible=false;player.add(model);avatarReady=true;
+     if(gltf.animations&&gltf.animations.length){avatarMixer=new THREE.AnimationMixer(model);avatarAction=avatarMixer.clipAction(gltf.animations[0]);avatarAction.play();avatarAction.paused=true;}
+     say('Investigador carregado. Modelo humano 3D pronto.');
+   },
+   undefined,
+   error=>{console.warn('Modelo 3D externo indisponível; usando personagem reserva.',error);say('Modelo humano externo indisponível. Usando personagem reserva.')}
+ );
  }
 function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
 addEventListener('resize',resize);
@@ -91,7 +107,7 @@ function start(m){mobile=m==='phone';started=true;intro.style.display='none';doc
 document.getElementById('pc').onclick=()=>start('pc');document.getElementById('phone').onclick=()=>start('phone');
 try{init()}catch(e){err.style.display='block';err.textContent='Não foi possível iniciar o 3D neste navegador: '+e.message}
 document.addEventListener('pointerlockchange',()=>{});
-document.addEventListener('mousemove',e=>{if(started&&!mobile&&document.pointerLockElement){yaw-=e.movementX*.0022;pitch=Math.max(-.5,Math.min(.45,pitch-e.movementY*.0018))}});
+document.addEventListener('mousemove',e=>{if(started&&!mobile&&document.pointerLockElement){yaw-=e.movementX*.0028;pitch=Math.max(-.48,Math.min(.32,pitch-e.movementY*.0022))}});
 document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact();if(e.code==='Space')resting=true});
 document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.code==='Space')resting=false});
 renderer?.domElement.addEventListener('click',()=>{if(started&&!mobile&&!document.pointerLockElement)renderer.domElement.requestPointerLock?.()});
@@ -101,15 +117,20 @@ stick.addEventListener('pointerdown',e=>{joy.active=true;stick.setPointerCapture
 function joyMove(e){let r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.max(1,Math.hypot(dx,dy)),k=Math.min(1,43/l);joy.x=dx/l*k;joy.y=dy/l*k;nub.style.left=36+joy.x*35+'px';nub.style.top=36+joy.y*35+'px'}
 document.getElementById('run').addEventListener('pointerdown',()=>running=true);document.getElementById('run').addEventListener('pointerup',()=>running=false);document.getElementById('interact').onclick=interact;document.getElementById('rest').onclick=()=>{resting=true;say('Descansando...');setTimeout(()=>resting=false,3500)};
 document.getElementById('look').textContent='MOVER CÂMERA';
-document.getElementById('look').addEventListener('pointerdown',e=>{lookTouch={x:e.clientX,y:e.clientY}});document.getElementById('look').addEventListener('pointermove',e=>{if(lookTouch){yaw-=(e.clientX-lookTouch.x)*.008;pitch=Math.max(-.45,Math.min(.4,pitch-(e.clientY-lookTouch.y)*.005));lookTouch={x:e.clientX,y:e.clientY}}});document.getElementById('look').addEventListener('pointerup',()=>lookTouch=null);
+document.getElementById('look').addEventListener('pointerdown',e=>{lookTouch={x:e.clientX,y:e.clientY}});document.getElementById('look').addEventListener('pointermove',e=>{if(lookTouch){yaw-=(e.clientX-lookTouch.x)*.006;pitch=Math.max(-.48,Math.min(.32,pitch-(e.clientY-lookTouch.y)*.004));lookTouch={x:e.clientX,y:e.clientY}}});document.getElementById('look').addEventListener('pointerup',()=>lookTouch=null);
 function loop(now){if(!started)return;let dt=Math.min(.05,(now-last)/1000);last=now;
  let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joy.y,side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
  let moving=Math.hypot(f,side)>.08,fast=(keys.shift||running)&&energy>1,speed=fast?10:5.2;
- if(moving&&!resting){let len=Math.hypot(f,side);f/=len;side/=len;let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));player.position.addScaledVector(forward,f*speed*dt);player.position.addScaledVector(right,side*speed*dt);player.rotation.y=yaw;hunger=Math.max(0,hunger-dt*(fast?.15:.05));energy=Math.max(0,energy-dt*(fast?1.1:.15))}
+ if(moving&&!resting){let len=Math.hypot(f,side);f/=len;side/=len;let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));player.position.addScaledVector(forward,f*speed*dt);player.position.addScaledVector(right,side*speed*dt);player.rotation.y=Math.atan2(-Math.sin(yaw)*f+Math.cos(yaw)*side, -Math.cos(yaw)*f-Math.sin(yaw)*side);yaw=player.rotation.y;hunger=Math.max(0,hunger-dt*(fast?.15:.05));energy=Math.max(0,energy-dt*(fast?1.1:.15))}
  if(resting||!moving)energy=Math.min(100,energy+dt*(resting?9:1.1));
  minutes+=dt*1.5;if(minutes>=1440)minutes-=1440;
  near=null;let best=1e9;for(let s of sectors){let d=Math.hypot(player.position.x-s.x,player.position.z-s.z);if(d<s.r&&d<best){best=d;near=s}}
- const camOffset=new THREE.Vector3(0,3.1,7.5).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.copy(player.position).add(camOffset);camera.position.y+=.2;camera.lookAt(player.position.x,player.position.y+1.55,player.position.z);
+ camYaw += (yaw-camYaw)*Math.min(1,dt*9);camPitch += (pitch-camPitch)*Math.min(1,dt*8);
+ const camOffset=new THREE.Vector3(0,2.45,6.4).applyAxisAngle(new THREE.Vector3(0,1,0),camYaw);
+ const targetCam=player.position.clone().add(camOffset);targetCam.y+=.45;
+ camera.position.lerp(targetCam,Math.min(1,dt*7));
+ const lookTarget=player.position.clone();lookTarget.y+=1.55+camPitch*2.2;camera.lookAt(lookTarget);
+ if(avatarMixer){avatarAction.paused=!moving||resting;avatarMixer.update(dt)}
  const night=minutes<360||minutes>1140;scene.fog.color.setHex(night?0x101923:0x9aa7a2);scene.background.setHex(night?0x101923:0x9aa7a2);
  document.getElementById('clock').textContent=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(Math.floor(minutes%60)).padStart(2,'0');document.getElementById('hunger').textContent=Math.round(hunger);document.getElementById('energy').textContent=Math.round(energy);
  if(msgTimer>0){msgTimer-=dt;if(msgTimer<=0)document.getElementById('msg').style.display='none'}
