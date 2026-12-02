@@ -1,118 +1,118 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Operação Eclipse — Base 07</title>
 <style>
-:root{--gold:#d9b56d;--panel:rgba(8,14,22,.88);--line:rgba(217,181,109,.45)}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d12;color:#eef2f4;font-family:Arial,sans-serif}
-canvas{display:block;width:100%;height:100%;background:#101b20}
-#device{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at center,#263943 0,#111b22 48%,#070b10 100%)}
-.panel{width:min(560px,100%);padding:34px 26px;text-align:center;background:rgba(5,10,15,.82);border:1px solid var(--line);box-shadow:0 20px 70px #000;border-radius:8px}
-.kicker{color:var(--gold);letter-spacing:5px;font-size:11px}.panel h1{font-size:clamp(30px,7vw,54px);letter-spacing:3px;margin:14px 0 5px}.panel h2{font-size:14px;color:#aebbc3;font-weight:400;letter-spacing:2px;margin:0 0 28px}
-.panel p{color:#d4dce0;margin:18px 0}.choices{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-button{font-weight:bold;letter-spacing:1px;border:1px solid var(--gold);background:#182630;color:#f7e4bd;padding:14px 22px;border-radius:4px;cursor:pointer;min-width:150px;font-size:13px}
-button:focus,button:hover{outline:2px solid #fff;outline-offset:3px;background:#344651}
-#hud{position:fixed;top:14px;left:14px;z-index:2;display:none;gap:8px;flex-wrap:wrap}
-.pill{background:var(--panel);border:1px solid var(--line);padding:9px 12px;border-radius:5px;font-size:12px}
-#help{position:fixed;bottom:14px;left:14px;z-index:2;display:none;background:var(--panel);border:1px solid var(--line);padding:10px 12px;border-radius:5px;font-size:12px;line-height:1.6;max-width:330px}
-#notice{position:fixed;top:15px;left:50%;transform:translateX(-50%);z-index:4;background:#111d26;border:1px solid var(--gold);padding:11px 16px;border-radius:5px;display:none;text-align:center;max-width:90%;font-size:13px}
-#mobile{position:fixed;bottom:18px;right:18px;z-index:3;display:none;gap:8px;align-items:end}
-#mobile button{min-width:64px;padding:16px 10px;border-radius:50%;background:#17242dcc}
-#stick{width:116px;height:116px;border:1px solid #d9b56d99;border-radius:50%;background:#15232caa;position:relative;touch-action:none}
-#nub{position:absolute;width:42px;height:42px;left:36px;top:36px;border-radius:50%;background:#d9b56d99}
-#actions{display:flex;flex-direction:column;gap:8px}
-@media(max-width:700px){#help{font-size:10px;max-width:210px}#mobile{display:flex}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d11;color:#edf1f2;font-family:Arial,sans-serif}
+#game{position:fixed;inset:0}canvas{display:block}
+#intro{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#273943 0,#101a20 60%,#05090d 100%);padding:20px}
+.panel{width:min(570px,100%);padding:34px 28px;text-align:center;background:#071018eF;border:1px solid #b99a60;border-radius:8px;box-shadow:0 22px 80px #000}
+.kicker{font-size:11px;letter-spacing:5px;color:#d6b878}.panel h1{font-size:clamp(30px,6vw,52px);letter-spacing:3px;margin:14px 0 8px}.panel h2{font-size:13px;letter-spacing:2px;color:#b5c0c5;font-weight:400}.panel p{color:#c8d0d3;line-height:1.5;font-size:14px;margin:22px 0}
+button{cursor:pointer;background:#1a2a34;color:#f5e4bd;border:1px solid #c9a968;border-radius:4px;padding:13px 20px;font-weight:bold;letter-spacing:1px}
+button:hover,button:focus{outline:2px solid white;outline-offset:3px;background:#344b58}
+.choices{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.choices button{min-width:165px}
+#hud{position:fixed;z-index:3;top:12px;left:12px;display:none;gap:8px;flex-wrap:wrap;pointer-events:none}
+.pill{background:#071018cc;border:1px solid #b99a6077;padding:9px 12px;border-radius:4px;font-size:12px;text-shadow:0 1px 3px #000}
+#help{position:fixed;z-index:3;left:12px;bottom:12px;display:none;background:#071018cc;border:1px solid #b99a6077;padding:10px 12px;border-radius:4px;font-size:12px;line-height:1.6;max-width:330px}
+#msg{position:fixed;z-index:4;top:65px;left:50%;transform:translateX(-50%);display:none;background:#071018ed;border:1px solid #c9a968;padding:12px 16px;border-radius:5px;max-width:90%;font-size:13px;text-align:center}
+#mobile{position:fixed;z-index:4;bottom:15px;right:15px;display:none;align-items:end;gap:12px}
+#stick{width:116px;height:116px;border:1px solid #d6b878aa;background:#07101888;border-radius:50%;position:relative;touch-action:none}
+#nub{position:absolute;width:42px;height:42px;left:36px;top:36px;background:#d6b878aa;border-radius:50%}
+#mobacts{display:flex;flex-direction:column;gap:8px}#mobacts button{min-width:90px;padding:13px 8px}
+#error{display:none;color:#ffd2a3;background:#351b17;border:1px solid #b66b4b;padding:12px;margin-top:14px;font-size:12px}
+@media(max-width:650px){#help{display:none!important}#mobile{display:none}}
 </style>
 </head>
 <body>
-<canvas id="world"></canvas>
-<div id="device">
- <div class="panel">
-  <div class="kicker">ARQUIVO CONFIDENCIAL · 07</div>
-  <h1>OPERAÇÃO ECLIPSE</h1>
-  <h2>BASE 07 — RECONHECIMENTO INICIAL</h2>
-  <p>Escolha como vai jogar:</p>
-  <div class="choices">
-   <button id="pc" type="button">COMPUTADOR</button>
-   <button id="phone" type="button">CELULAR</button>
-  </div>
-  <p style="font-size:11px;color:#82919a;margin-top:25px">Protótipo de exploração · modo individual de demonstração</p>
- </div>
-</div>
-<div id="hud">
- <div class="pill">BASE 07 <span id="clock">08:00</span></div>
- <div class="pill">FOME <span id="hunger">100</span>%</div>
- <div class="pill">ENERGIA <span id="energy">100</span>%</div>
- <div class="pill">PISTAS <span id="clues">0</span>/5</div>
-</div>
-<div id="help">WASD: mover · Shift: correr · E: investigar · Espaço: descansar<br>Explore os prédios e encontre documentos.</div>
-<div id="notice"></div>
-<div id="mobile">
- <div id="stick"><div id="nub"></div></div>
- <div id="actions"><button id="run">CORRER</button><button id="interact">INVESTIGAR</button><button id="rest">DESCANSAR</button></div>
-</div>
-<script>
-(function(){
-const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
-const device=document.getElementById('device'),hud=document.getElementById('hud'),help=document.getElementById('help');
-const clockEl=document.getElementById('clock'),hungerEl=document.getElementById('hunger'),energyEl=document.getElementById('energy'),cluesEl=document.getElementById('clues'),notice=document.getElementById('notice');
-let W=0,H=0,started=false,mode='pc',x=0,y=0,keys={},hunger=100,energy=100,clues=0,minutes=480,last=0,noticeTimer=0,running=false,resting=false;
-let joy={x:0,y:0,active:false},near=null;
-const places=[
- {x:0,y:-210,w:230,h:110,name:'CENTRO DE COMANDO',color:'#59666b',clue:'Terminal com registros de evacuação: a última mensagem foi enviada às 02:17.'},
- {x:-310,y:-40,w:170,h:125,name:'HANGAR',color:'#4b5a60',clue:'Uma prancheta indica que uma aeronave saiu sem autorização.'},
- {x:300,y:-70,w:170,h:125,name:'LABORATÓRIOS',color:'#52636a',clue:'O relatório menciona o Projeto Eclipse e uma ala subterrânea.'},
- {x:-240,y:230,w:160,h:120,name:'ALOJAMENTOS',color:'#625e56',clue:'Um diário relata ruídos vindos de baixo da enfermaria.'},
- {x:260,y:230,w:180,h:120,name:'HOSPITAL MILITAR',color:'#64696a',clue:'O livro de entrada registra pacientes sem identificação.'}
-];
-function resize(){W=canvas.width=innerWidth*devicePixelRatio;H=canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);W=innerWidth;H=innerHeight}
-addEventListener('resize',resize);resize();
-function say(t){notice.textContent=t;notice.style.display='block';noticeTimer=4}
-function start(m){mode=m;started=true;device.style.display='none';hud.style.display='flex';help.style.display=m==='pc'?'block':'none';if(m==='phone')document.getElementById('mobile').style.display='flex';say('Reconhecimento iniciado. Investigue os prédios marcados no mapa.');last=performance.now();requestAnimationFrame(loop)}
-document.getElementById('pc').addEventListener('click',()=>start('pc'));
-document.getElementById('phone').addEventListener('click',()=>start('phone'));
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='e')interact();if(e.code==='Space')resting=true});
-addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.code==='Space')resting=false});
-document.getElementById('run').addEventListener('touchstart',e=>{e.preventDefault();running=true},{passive:false});document.getElementById('run').addEventListener('touchend',()=>running=false);
-document.getElementById('interact').addEventListener('click',interact);document.getElementById('rest').addEventListener('click',()=>{resting=true;say('Você está descansando. A energia será recuperada.');setTimeout(()=>resting=false,3500)});
-const stick=document.getElementById('stick'),nub=document.getElementById('nub');
-stick.addEventListener('pointerdown',e=>{joy.active=true;stick.setPointerCapture(e.pointerId);moveJoy(e)});
-stick.addEventListener('pointermove',e=>{if(joy.active)moveJoy(e)});
-stick.addEventListener('pointerup',()=>{joy.active=false;joy.x=joy.y=0;nub.style.left='36px';nub.style.top='36px'});
-function moveJoy(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.max(1,Math.hypot(dx,dy)),scale=Math.min(1,42/len);joy.x=dx/len*scale;joy.y=dy/len*scale;nub.style.left=(36+joy.x*35)+'px';nub.style.top=(36+joy.y*35)+'px'}
-function interact(){if(!started)return;if(near){if(!near.found){near.found=true;clues++;cluesEl.textContent=clues;say(near.name+': '+near.clue)}else say('Você já investigou este local. Procure outra pista.')}else say('Chegue mais perto de um prédio para investigar.')}
-function loop(now){if(!started)return;let dt=Math.min(.05,(now-last)/1000);last=now;
- let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;
- let moving=Math.hypot(dx,dy)>.08;let fast=(keys.shift||running)&&energy>1;let speed=fast?190:105;
- if(moving&&!resting){let l=Math.hypot(dx,dy);x+=dx/l*speed*dt;y+=dy/l*speed*dt;hunger=Math.max(0,hunger-dt*(fast?.16:.055));energy=Math.max(0,energy-dt*(fast?1.1:.18))}
- if(resting||!moving)energy=Math.min(100,energy+dt*(resting?9:1.3));
- minutes+=dt*1.8;if(minutes>=1440)minutes-=1440;
- near=null;let best=1e9;for(let p of places){let d=Math.hypot(x-p.x,y-p.y);if(d<145&&d<best){best=d;near=p}}
- draw();clockEl.textContent=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(Math.floor(minutes%60)).padStart(2,'0');hungerEl.textContent=Math.round(hunger);energyEl.textContent=Math.round(energy);
- if(noticeTimer>0){noticeTimer-=dt;if(noticeTimer<=0)notice.style.display='none'}
- requestAnimationFrame(loop)}
-function draw(){
- let night=(minutes<360||minutes>1140),bg=night?'#111c20':'#26382f';ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
- let scale=Math.min(W/950,H/650),camX=x,camY=y;ctx.save();ctx.translate(W/2-camX*scale,H/2-camY*scale);ctx.scale(scale,scale);
- // roads
- ctx.fillStyle='#343c3d';ctx.fillRect(-600,-95,1200,70);ctx.fillRect(-45,-500,90,1000);
- ctx.strokeStyle='#8a8a79';ctx.setLineDash([22,18]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-600,-60);ctx.lineTo(600,-60);ctx.moveTo(0,-500);ctx.lineTo(0,500);ctx.stroke();ctx.setLineDash([]);
- // perimeter fence
- ctx.strokeStyle='#7e8982';ctx.lineWidth=5;ctx.strokeRect(-540,-430,1080,860);
- for(let i=-520;i<=520;i+=35){ctx.fillStyle='#9ba39a';ctx.fillRect(i,-435,3,10);ctx.fillRect(i,425,3,10)}
- // trees
- for(let i=0;i<70;i++){let a=i*2.399,r=430+(i%7)*22,tx=Math.cos(a)*r,ty=Math.sin(a)*r;ctx.fillStyle='#14251e';ctx.beginPath();ctx.arc(tx,ty,18+(i%4)*3,0,Math.PI*2);ctx.fill();ctx.fillStyle='#304638';ctx.beginPath();ctx.arc(tx-4,ty-5,12,0,Math.PI*2);ctx.fill()}
- // buildings
- for(let p of places){ctx.fillStyle='#101719';ctx.fillRect(p.x-p.w/2+10,p.y-p.h/2+12,p.w,p.h);ctx.fillStyle=p.color;ctx.fillRect(p.x-p.w/2,p.y-p.h/2,p.w,p.h);ctx.fillStyle='#879398';ctx.fillRect(p.x-p.w/2+8,p.y-p.h/2+8,p.w-16,9);ctx.fillStyle='#26383e';for(let j=-1;j<=1;j++)ctx.fillRect(p.x+j*42-11,p.y-p.h/2+30,22,19);ctx.fillStyle='#b8aa82';ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.fillText(p.name,p.x,p.y+p.h/2+19);if(!p.found){ctx.strokeStyle='#d9b56d';ctx.lineWidth=2;ctx.strokeRect(p.x-p.w/2-4,p.y-p.h/2-4,p.w+8,p.h+8)}}
- // player
- ctx.fillStyle='#090e12';ctx.beginPath();ctx.ellipse(x,y+14,13,7,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#c2a77e';ctx.beginPath();ctx.arc(x,y-9,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#293d49';ctx.fillRect(x-8,y-2,16,23);ctx.fillStyle='#17242c';ctx.fillRect(x-10,y+18,7,12);ctx.fillRect(x+3,y+18,7,12);ctx.fillStyle='#d9b56d';ctx.fillRect(x-3,y-3,6,3);
- ctx.restore();
- if(night){ctx.fillStyle='rgba(4,9,18,.27)';ctx.fillRect(0,0,W,H)}
- if(near){ctx.fillStyle='rgba(4,9,14,.8)';ctx.fillRect(W/2-115,H/2+55,230,30);ctx.fillStyle='#f0d9a9';ctx.font='12px Arial';ctx.textAlign='center';ctx.fillText('E — INVESTIGAR '+near.name,W/2,H/2+75)}
+<div id="game"></div>
+<div id="intro"><div class="panel">
+<div class="kicker">ARQUIVO CONFIDENCIAL · 07</div>
+<h1>OPERAÇÃO ECLIPSE</h1><h2>BASE 07 — RECONHECIMENTO INICIAL</h2>
+<p>Uma instalação militar foi abandonada às pressas. Explore a base, investigue os setores e descubra o que aconteceu.</p>
+<div class="choices"><button id="pc">JOGAR NO COMPUTADOR</button><button id="phone">JOGAR NO CELULAR</button></div>
+<p style="font-size:11px;color:#8e9ba1">Protótipo 3D · exploração individual</p><div id="error"></div>
+</div></div>
+<div id="hud"><div class="pill">BASE 07 · <span id="clock">08:00</span></div><div class="pill">FOME · <span id="hunger">100</span>%</div><div class="pill">ENERGIA · <span id="energy">100</span>%</div><div class="pill">PISTAS · <span id="clues">0</span>/5</div></div>
+<div id="msg"></div><div id="help">WASD mover · mouse olhar · Shift correr · E investigar · Espaço descansar<br>Esc libera o mouse. Clique no cenário para capturar novamente.</div>
+<div id="mobile"><div id="stick"><div id="nub"></div></div><div id="mobacts"><button id="run">CORRER</button><button id="look">OLHAR</button><button id="interact">INVESTIGAR</button><button id="rest">DESCANSAR</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const root=document.getElementById('game'),intro=document.getElementById('intro'),err=document.getElementById('error');
+let renderer,scene,camera,player,started=false,mobile=false,yaw=0,pitch=0,keys={},joy={x:0,y:0,active:false},running=false,resting=false,hunger=100,energy=100,clues=0,minutes=480,last=0,near=null,msgTimer=0,lookTouch=null;
+const sectors=[];
+function box(w,h,d,x,y,z,color,rough=.85){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:rough}));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+function say(t){const e=document.getElementById('msg');e.textContent=t;e.style.display='block';msgTimer=4}
+function building(name,x,z,w,d,color,clue){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(w,1.1,d),new THREE.MeshStandardMaterial({color:0x303a3e}));base.position.y=.55;base.castShadow=true;base.receiveShadow=true;g.add(base);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w-2,7,d-2),new THREE.MeshStandardMaterial({color,roughness:.92}));body.position.y=4.4;body.castShadow=true;body.receiveShadow=true;g.add(body);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w+1,.55,d+1),new THREE.MeshStandardMaterial({color:0x343b3d,metalness:.25,roughness:.7}));roof.position.y=8.15;roof.castShadow=true;g.add(roof);
+ for(let i=-1;i<=1;i++){let win=new THREE.Mesh(new THREE.BoxGeometry(2.8,1.6,.15),new THREE.MeshStandardMaterial({color:0x172a31,metalness:.45,roughness:.25,emissive:0x142a31,emissiveIntensity:.25}));win.position.set(i*w*.22,4.8,d/2+.94);g.add(win)}
+ const door=new THREE.Mesh(new THREE.BoxGeometry(2.4,4,.2),new THREE.MeshStandardMaterial({color:0x202a2e,metalness:.35}));door.position.set(0,2,d/2+1.02);g.add(door);
+ const sign=new THREE.Mesh(new THREE.BoxGeometry(w*.62,.65,.15),new THREE.MeshStandardMaterial({color:0xb59b65,emissive:0x352816}));sign.position.set(0,7.1,d/2+1.03);g.add(sign);
+ sectors.push({name,x,z,r:Math.max(w,d)*.75,clue,found:false});
 }
-})();
+function tree(x,z,s=1){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*s,.35*s,3*s,7),new THREE.MeshStandardMaterial({color:0x40382d}));trunk.position.set(x,1.5*s,z);trunk.castShadow=true;scene.add(trunk);for(let j=0;j<3;j++){let crown=new THREE.Mesh(new THREE.ConeGeometry((2.1-j*.25)*s,3.4*s,7),new THREE.MeshStandardMaterial({color:j===0?0x263e31:0x304b39,roughness:1}));crown.position.set(x,(3.2+j*1.25)*s,z);crown.castShadow=true;scene.add(crown)}}
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x9aa7a2);scene.fog=new THREE.Fog(0x9aa7a2,65,260);
+ camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);camera.position.set(0,2,0);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;root.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xc6d6df,0x293326,2));
+ const sun=new THREE.DirectionalLight(0xffe3b5,2.4);sun.position.set(-55,90,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({color:0x405344,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ // roads, parking and perimeter
+ const road=new THREE.Mesh(new THREE.PlaneGeometry(18,300),new THREE.MeshStandardMaterial({color:0x343b3d,roughness:1}));road.rotation.x=-Math.PI/2;road.position.set(0,.025,0);scene.add(road);
+ const cross=new THREE.Mesh(new THREE.PlaneGeometry(300,16),new THREE.MeshStandardMaterial({color:0x343b3d,roughness:1}));cross.rotation.x=-Math.PI/2;cross.position.set(0,.03,0);scene.add(cross);
+ for(let z=-135;z<140;z+=13){let dash=box(.18,.035,5,0,.05,z,0xd0c5a3);dash.castShadow=false}
+ for(let i=0;i<95;i++){let a=i*2.4,r=125+(i%8)*5;tree(Math.cos(a)*r,Math.sin(a)*r,.8+(i%4)*.12)}
+ // fence rails and posts
+ for(let side of [-1,1]){for(let z=-125;z<=125;z+=7){box(.35,3,.35,side*112,1.5,z,0x555e5b)}box(.25,.2,230,side*112,2.6,0,0x707875);box(.25,.2,230,side*112,1.1,0,0x707875)}
+ building('CENTRO DE COMANDO',0,-58,30,22,0x687477,'O terminal contém a última mensagem enviada às 02:17.');
+ building('HANGAR',-48,2,38,30,0x626b6d,'Uma prancheta registra a saída de uma aeronave sem autorização.');
+ building('LABORATÓRIOS',48,0,34,28,0x657477,'O relatório menciona o Projeto Eclipse e uma ala subterrânea.');
+ building('ALOJAMENTOS',-42,57,28,22,0x6a655b,'Um diário relata ruídos vindos de baixo da enfermaria.');
+ building('HOSPITAL MILITAR',43,59,32,25,0x777b78,'O livro de entrada registra pacientes sem identificação.');
+ // crates, lights, barriers
+ for(let i=0;i<14;i++){let x=(i%2?1:-1)*(25+(i%4)*5),z=-20+Math.floor(i/2)*9;let c=box(2.3,2.1,2.3,x,1.05,z,0x625b49);c.rotation.y=i*.4}
+ for(let x of [-95,95])for(let z of [-90,0,90]){let pole=new THREE.Mesh(new THREE.CylinderGeometry(.18,.24,8,8),new THREE.MeshStandardMaterial({color:0x3b4445}));pole.position.set(x,4,z);scene.add(pole);let lamp=new THREE.PointLight(0xffd99a,3,28);lamp.position.set(x,7.5,z);scene.add(lamp)}
+ // character procedural
+ player=new THREE.Group();scene.add(player);player.position.set(0,0,18);
+ const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.95,5,10),mat(0x344955));torso.position.y=1.55;torso.castShadow=true;player.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),mat(0xc99d78));head.position.y=2.55;head.castShadow=true;player.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,16,8,0,Math.PI*2,0,Math.PI*.55),mat(0x302923));hair.position.y=2.7;player.add(hair);
+ const pack=new THREE.Mesh(new THREE.BoxGeometry(.65,.8,.28),mat(0x29352f));pack.position.set(0,1.65,-.5);player.add(pack);
+ for(let s of [-1,1]){let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.72,4,8),mat(0x202b31));leg.position.set(s*.23,.55,0);player.add(leg);let arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.7,4,8),mat(0x344955));arm.position.set(s*.58,1.55,0);player.add(arm)}
+ }
+function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
+addEventListener('resize',resize);
+function start(m){mobile=m==='phone';started=true;intro.style.display='none';document.getElementById('hud').style.display='flex';document.getElementById('help').style.display=mobile?'none':'block';document.getElementById('mobile').style.display=mobile?'flex':'none';if(!mobile)renderer.domElement.requestPointerLock?.();last=performance.now();say('Reconhecimento iniciado. A Base 07 está à sua frente.');requestAnimationFrame(loop)}
+document.getElementById('pc').onclick=()=>start('pc');document.getElementById('phone').onclick=()=>start('phone');
+try{init()}catch(e){err.style.display='block';err.textContent='Não foi possível iniciar o 3D neste navegador: '+e.message}
+document.addEventListener('pointerlockchange',()=>{});
+document.addEventListener('mousemove',e=>{if(started&&!mobile&&document.pointerLockElement){yaw-=e.movementX*.0022;pitch=Math.max(-.5,Math.min(.45,pitch-e.movementY*.0018))}});
+document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact();if(e.code==='Space')resting=true});
+document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.code==='Space')resting=false});
+renderer?.domElement.addEventListener('click',()=>{if(started&&!mobile&&!document.pointerLockElement)renderer.domElement.requestPointerLock?.()});
+function interact(){if(!started)return;if(near&&!near.found){near.found=true;clues++;document.getElementById('clues').textContent=clues;say(near.name+': '+near.clue)}else if(near)say('Setor já investigado. Procure outra pista.');else say('Aproxime-se de um prédio para investigar.')}
+const stick=document.getElementById('stick'),nub=document.getElementById('nub');
+stick.addEventListener('pointerdown',e=>{joy.active=true;stick.setPointerCapture(e.pointerId);joyMove(e)});stick.addEventListener('pointermove',e=>{if(joy.active)joyMove(e)});stick.addEventListener('pointerup',()=>{joy.active=false;joy.x=joy.y=0;nub.style.left='36px';nub.style.top='36px'});
+function joyMove(e){let r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.max(1,Math.hypot(dx,dy)),k=Math.min(1,43/l);joy.x=dx/l*k;joy.y=dy/l*k;nub.style.left=36+joy.x*35+'px';nub.style.top=36+joy.y*35+'px'}
+document.getElementById('run').addEventListener('pointerdown',()=>running=true);document.getElementById('run').addEventListener('pointerup',()=>running=false);document.getElementById('interact').onclick=interact;document.getElementById('rest').onclick=()=>{resting=true;say('Descansando...');setTimeout(()=>resting=false,3500)};
+document.getElementById('look').textContent='MOVER CÂMERA';
+document.getElementById('look').addEventListener('pointerdown',e=>{lookTouch={x:e.clientX,y:e.clientY}});document.getElementById('look').addEventListener('pointermove',e=>{if(lookTouch){yaw-=(e.clientX-lookTouch.x)*.008;pitch=Math.max(-.45,Math.min(.4,pitch-(e.clientY-lookTouch.y)*.005));lookTouch={x:e.clientX,y:e.clientY}}});document.getElementById('look').addEventListener('pointerup',()=>lookTouch=null);
+function loop(now){if(!started)return;let dt=Math.min(.05,(now-last)/1000);last=now;
+ let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joy.y,side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
+ let moving=Math.hypot(f,side)>.08,fast=(keys.shift||running)&&energy>1,speed=fast?10:5.2;
+ if(moving&&!resting){let len=Math.hypot(f,side);f/=len;side/=len;let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));player.position.addScaledVector(forward,f*speed*dt);player.position.addScaledVector(right,side*speed*dt);player.rotation.y=yaw;hunger=Math.max(0,hunger-dt*(fast?.15:.05));energy=Math.max(0,energy-dt*(fast?1.1:.15))}
+ if(resting||!moving)energy=Math.min(100,energy+dt*(resting?9:1.1));
+ minutes+=dt*1.5;if(minutes>=1440)minutes-=1440;
+ near=null;let best=1e9;for(let s of sectors){let d=Math.hypot(player.position.x-s.x,player.position.z-s.z);if(d<s.r&&d<best){best=d;near=s}}
+ const camOffset=new THREE.Vector3(0,3.1,7.5).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.copy(player.position).add(camOffset);camera.position.y+=.2;camera.lookAt(player.position.x,player.position.y+1.55,player.position.z);
+ const night=minutes<360||minutes>1140;scene.fog.color.setHex(night?0x101923:0x9aa7a2);scene.background.setHex(night?0x101923:0x9aa7a2);
+ document.getElementById('clock').textContent=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(Math.floor(minutes%60)).padStart(2,'0');document.getElementById('hunger').textContent=Math.round(hunger);document.getElementById('energy').textContent=Math.round(energy);
+ if(msgTimer>0){msgTimer-=dt;if(msgTimer<=0)document.getElementById('msg').style.display='none'}
+ renderer.render(scene,camera);requestAnimationFrame(loop)}
 </script>
-</body>
-</html>
+</body></html>
