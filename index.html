@@ -27,7 +27,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js?external=three';
 
 const root=document.querySelector('#game'),intro=document.querySelector('#intro'),errorBox=document.querySelector('#error');
-let scene,camera,renderer,player,mobile=false,started=false,yaw=0,pitch=-.08,camYaw=0,keys={},joy={x:0,y:0,active:false},running=false,resting=false,hunger=100,energy=100,clues=0,minutes=480,last=0,near=null,msgTimer=0,lookTouch=null,modelMixer=null,walkAction=null;
+let scene,camera,renderer,player,mobile=false,started=false,yaw=0,pitch=-.08,camYaw=0,keys={},joy={x:0,y:0,active:false},running=false,resting=false,hunger=100,energy=100,clues=0,minutes=480,last=0,near=null,msgTimer=0,lookTouch=null,modelMixer=null,walkAction=null,idleAction=null,runAction=null,activeAction=null;
 const sectors=[];
 function say(t){const e=document.querySelector('#msg');e.textContent=t;e.style.display='block';msgTimer=3.5}
 function mat(color,roughness=.82,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
@@ -46,14 +46,19 @@ function building(name,x,z,w,d,color,clue){
  let door=new THREE.Mesh(new THREE.BoxGeometry(2.7,3.8,.18),mat(0x202a2e,.7,.35));door.position.set(0,1.9,d/2+.4);g.add(door);
  for(let px of [-w*.34,w*.34]){let pipe=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,5.8,8),mat(0x454e50,.55,.45));pipe.position.set(px,3.1,-d/2-.36);g.add(pipe)}
  let sign=new THREE.Mesh(new THREE.BoxGeometry(Math.min(w*.55,13),.55,.18),mat(0xb59b65,.65,.25));sign.position.set(0,7.05,d/2+.4);g.add(sign);
- // Objeto físico de investigação à frente de cada setor
- const clueGroup=new THREE.Group();clueGroup.position.set(x,0,z+d/2+5.2);scene.add(clueGroup);
- let caseBox=new THREE.Mesh(new THREE.BoxGeometry(1.15,.12,.82),mat(0x252d30,.45,.35));caseBox.position.y=.9;clueGroup.add(caseBox);
- let paper=new THREE.Mesh(new THREE.BoxGeometry(.72,.035,.53),mat(0xd4c9a8,.95));paper.position.set(0,1.0,0);clueGroup.add(paper);
- for(let k=0;k<3;k++){let line=new THREE.Mesh(new THREE.BoxGeometry(.48-k*.06,.012,.025),mat(0x4b4a42));line.position.set(0,1.025,-.14+k*.12);clueGroup.add(line)}
- let ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.045,8,32),new THREE.MeshBasicMaterial({color:0xd6b878}));ring.rotation.x=Math.PI/2;ring.position.y=.08;clueGroup.add(ring);
- let beacon=new THREE.PointLight(0xd6b878,1.1,7);beacon.position.y=1.5;clueGroup.add(beacon);
- sectors.push({name,x:clueGroup.position.x,z:clueGroup.position.z,r:7,clue,found:false,object:clueGroup});
+ // Marcador de investigação destacado: alto, luminoso e visível à distância
+ const clueGroup=new THREE.Group();clueGroup.position.set(x,0,z+d/2+8);scene.add(clueGroup);
+ const goldGlow=new THREE.MeshBasicMaterial({color:0xffd45c});
+ const darkMetal=mat(0x252d30,.38,.55);
+ let base=new THREE.Mesh(new THREE.CylinderGeometry(.72,.9,.18,24),darkMetal);base.position.y=.12;clueGroup.add(base);
+ let ring=new THREE.Mesh(new THREE.TorusGeometry(1.45,.095,12,48),goldGlow);ring.rotation.x=Math.PI/2;ring.position.y=.24;clueGroup.add(ring);
+ let beaconColumn=new THREE.Mesh(new THREE.CylinderGeometry(.12,.28,4.8,16,1,true),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.32,side:THREE.DoubleSide}));beaconColumn.position.y=2.65;clueGroup.add(beaconColumn);
+ let beaconTop=new THREE.Mesh(new THREE.OctahedronGeometry(.62,1),goldGlow);beaconTop.position.y=5.25;clueGroup.add(beaconTop);
+ let caseBox=new THREE.Mesh(new THREE.BoxGeometry(1.35,.18,1.0),darkMetal);caseBox.position.y=.55;clueGroup.add(caseBox);
+ let paper=new THREE.Mesh(new THREE.BoxGeometry(.82,.045,.62),mat(0xe8dfc5,.95));paper.position.set(0,.67,0);clueGroup.add(paper);
+ for(let k=0;k<3;k++){let line=new THREE.Mesh(new THREE.BoxGeometry(.55-k*.06,.018,.035),mat(0x4b4a42));line.position.set(0,.70,-.18+k*.16);clueGroup.add(line)}
+ let beacon=new THREE.PointLight(0xffc94d,3.2,24);beacon.position.y=3.2;clueGroup.add(beacon);
+ sectors.push({name,x:clueGroup.position.x,z:clueGroup.position.z,r:8,clue,found:false,object:clueGroup});
 }
 function tree(x,z,s=1){let t=new THREE.Mesh(new THREE.CylinderGeometry(.2*s,.32*s,3*s,7),mat(0x40382d));t.position.set(x,1.5*s,z);scene.add(t);for(let j=0;j<3;j++){let c=new THREE.Mesh(new THREE.ConeGeometry((2-j*.25)*s,3.2*s,7),mat(j?0x304b39:0x263e31));c.position.set(x,(3+j*1.1)*s,z);c.castShadow=true;scene.add(c)}}
 function makeFallbackAvatar(){
@@ -89,15 +94,30 @@ function init(){
  building('HOSPITAL MILITAR',43,59,32,25,0x777b78,'O livro de entrada registra pacientes sem identificação.');
  for(let i=0;i<14;i++){let x=(i%2?1:-1)*(25+(i%4)*5),z=-20+Math.floor(i/2)*9;let c=addBox(2.3,2.1,2.3,x,1.05,z,0x625b49);c.rotation.y=i*.4}
  player=new THREE.Group();player.position.set(0,0,18);scene.add(player);let fallback=makeFallbackAvatar();player.add(fallback);
- // Modelo humano externo. Se falhar, o avatar reserva continua funcionando.
+ // Personagem humano 3D: modelo Xbot hospedado nos exemplos oficiais do Three.js.
+ // O avatar reserva só aparece se a conexão não conseguir carregar o modelo.
  const loader=new GLTFLoader();
- loader.load('https://www.innerscene.com/api/library/relaxed-walk-sam-3d-person-animated-732f1206/download',gltf=>{
-  const model=gltf.scene;const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());model.scale.setScalar(2.85/Math.max(size.y,.001));const scaled=new THREE.Box3().setFromObject(model);model.position.y-=scaled.min.y;
-  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material)o.material.roughness=Math.max(o.material.roughness??.7,.65)}});
-  fallback.visible=false;player.add(model);
-  if(gltf.animations?.length){modelMixer=new THREE.AnimationMixer(model);walkAction=modelMixer.clipAction(gltf.animations[0]);walkAction.play();walkAction.paused=true}
-  say('Modelo humano 3D carregado.');
- },undefined,e=>{console.warn('Modelo externo indisponível; usando avatar reserva.',e);say('Modelo externo não carregou; usando personagem reserva.')});
+ loader.load('https://threejs.org/examples/models/gltf/Xbot.glb',gltf=>{
+  const model=gltf.scene;
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+  model.scale.setScalar(2.85/Math.max(size.y,.001));
+  const scaled=new THREE.Box3().setFromObject(model);model.position.y-=scaled.min.y;
+  // Ajuste de orientação para o personagem olhar na direção inicial do jogo.
+  model.rotation.y=Math.PI;
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(o.material.roughness??.7,.68);o.material.needsUpdate=true}}});
+  player.add(model);fallback.visible=false;
+  if(gltf.animations?.length){
+   modelMixer=new THREE.AnimationMixer(model);
+   const clips=gltf.animations;
+   const findClip=(pattern)=>clips.find(c=>pattern.test(c.name));
+   const idleClip=findClip(/idle|stand|breath/i)||clips[0];
+   const walkClip=findClip(/walk/i)||clips.find(c=>c!==idleClip)||clips[0];
+   const runClip=findClip(/run/i)||walkClip;
+   idleAction=modelMixer.clipAction(idleClip);walkAction=modelMixer.clipAction(walkClip);runAction=modelMixer.clipAction(runClip);
+   activeAction=idleAction;activeAction.play();
+  }
+  say('Personagem humano 3D carregado.');
+ },undefined,e=>{console.warn('Não foi possível carregar o modelo humano 3D; mantendo o avatar reserva.',e);say('Não foi possível carregar o personagem 3D. Verifique a conexão e recarregue a página.')});
 }
 function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
 function start(mode){mobile=mode==='phone';started=true;intro.style.display='none';document.querySelector('#hud').style.display='flex';document.querySelector('#help').style.display=mobile?'none':'block';document.querySelector('#mobile').style.display=mobile?'flex':'none';if(!mobile)renderer.domElement.requestPointerLock?.();last=performance.now();say('Reconhecimento iniciado. A Base 07 está à sua frente.');requestAnimationFrame(loop)}
@@ -106,7 +126,7 @@ try{init()}catch(e){errorBox.style.display='block';errorBox.textContent='Não fo
 document.addEventListener('mousemove',e=>{if(started&&!mobile&&document.pointerLockElement){yaw-=e.movementX*.0028;pitch=Math.max(-.48,Math.min(.32,pitch-e.movementY*.0022))}});
 document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact();if(e.code==='Space')resting=true});document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.code==='Space')resting=false});
 document.addEventListener('click',()=>{if(started&&!mobile&&!document.pointerLockElement)renderer.domElement.requestPointerLock?.()});
-function interact(){if(!started)return;if(near&&!near.found){near.found=true;clues++;document.querySelector('#clues').textContent=clues;if(near.object){near.object.children.forEach(o=>{if(o.material&&o.material.color)o.material.color.setHex(0x6eaa83)});}say('PISTA REGISTRADA — '+near.name+': '+near.clue)}else if(near)say('Esta pista já foi registrada. Procure outro objeto marcado.');else say('Procure os objetos com o aro dourado perto dos prédios.')}
+function interact(){if(!started)return;if(near&&!near.found){near.found=true;clues++;document.querySelector('#clues').textContent=clues;if(near.object){near.object.children.forEach(o=>{if(o.material&&o.material.color)o.material.color.setHex(0x6eaa83)});}say('PISTA REGISTRADA — '+near.name+': '+near.clue)}else if(near)say('Esta pista já foi registrada. Procure outro objeto marcado.');else say('Procure os grandes marcadores dourados que brilham acima dos prédios.')}
 const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');stick.addEventListener('pointerdown',e=>{joy.active=true;stick.setPointerCapture(e.pointerId);joyMove(e)});stick.addEventListener('pointermove',e=>{if(joy.active)joyMove(e)});stick.addEventListener('pointerup',()=>{joy.active=false;joy.x=joy.y=0;nub.style.left='36px';nub.style.top='36px'});
 function joyMove(e){let r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.max(1,Math.hypot(dx,dy)),k=Math.min(1,43/l);joy.x=dx/l*k;joy.y=dy/l*k;nub.style.left=36+joy.x*35+'px';nub.style.top=36+joy.y*35+'px'}
 document.querySelector('#run').addEventListener('pointerdown',()=>running=true);['pointerup','pointercancel','pointerleave'].forEach(ev=>document.querySelector('#run').addEventListener(ev,()=>running=false));document.querySelector('#interact').onclick=interact;document.querySelector('#rest').onclick=()=>{resting=true;say('Descansando...');setTimeout(()=>resting=false,3500)};
@@ -117,7 +137,11 @@ function loop(now){if(!started)return;let dt=Math.min(.05,(now-last)/1000);last=
  if(resting||!moving)energy=Math.min(100,energy+dt*(resting?9:1.1));minutes+=dt*1.5;if(minutes>=1440)minutes-=1440;
  near=null;let best=1e9;for(const s of sectors){let d=Math.hypot(player.position.x-s.x,player.position.z-s.z);if(d<s.r&&d<best){best=d;near=s}}
  camYaw+=(yaw-camYaw)*Math.min(1,dt*9);let offset=new THREE.Vector3(0,2.45,6.4).applyAxisAngle(new THREE.Vector3(0,1,0),camYaw),target=player.position.clone().add(offset);target.y+=.45;camera.position.lerp(target,Math.min(1,dt*7));let look=player.position.clone();look.y+=1.55+pitch*2.2;camera.lookAt(look);
- if(modelMixer){walkAction.paused=!moving||resting;modelMixer.update(dt)}
+ if(modelMixer){
+  const nextAction=resting||!moving?idleAction:(fast?runAction:walkAction);
+  if(nextAction&&nextAction!==activeAction){activeAction?.fadeOut(.18);nextAction.reset().fadeIn(.18).play();activeAction=nextAction}
+  modelMixer.update(dt);
+ }
  let night=minutes<360||minutes>1140;scene.fog.color.setHex(night?0x101923:0x9aa7a2);scene.background.setHex(night?0x101923:0x9aa7a2);
  document.querySelector('#clock').textContent=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(Math.floor(minutes%60)).padStart(2,'0');document.querySelector('#hunger').textContent=Math.round(hunger);document.querySelector('#energy').textContent=Math.round(energy);
  if(msgTimer>0){msgTimer-=dt;if(msgTimer<=0)document.querySelector('#msg').style.display='none'}renderer.render(scene,camera);requestAnimationFrame(loop)}
